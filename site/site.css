@@ -90,6 +90,7 @@ html[data-theme="dark"] .fresh-site.has-page-background::before { background-ima
 .gallery-photo:hover { border-color:currentColor; }
 .gallery-photo:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 .gallery-photo img { display:block; width:100%; max-height:clamp(13rem,50vh,34rem); object-fit:contain; }
+.gallery-images-grid:has(> .gallery-image:nth-child(2):last-child) .gallery-photo img { height:auto; max-height:none; }
 .gallery-images-stack .gallery-photo img { max-height:min(78vh,62rem); }
 .gallery-empty { color:var(--block-muted); margin:0; }
 
