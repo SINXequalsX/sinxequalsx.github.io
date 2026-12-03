@@ -1,8 +1,0 @@
-node_modules/
-dist/
-content/draft.json
-content/gallery-uploads/
-.env
-.env.*
-.DS_Store
-Thumbs.db

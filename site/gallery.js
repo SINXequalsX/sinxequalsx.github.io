@@ -13,7 +13,7 @@ function safeGallerySource(value) {
   } catch { return ''; }
 }
 
-export function renderGallery(raw, {classes, titleStyle, heading, preview = false}) {
+export function renderGalleryImages(raw, {fullWidth = false} = {}) {
   const images = (Array.isArray(raw.galleryImages) ? raw.galleryImages : []).flatMap(item => {
     const src = safeGallerySource(item?.src);
     return src ? [{src, alt:item.alt || '', caption:item.caption || ''}] : [];
@@ -24,8 +24,14 @@ export function renderGallery(raw, {classes, titleStyle, heading, preview = fals
     const source = escapeHtml(src);
     return `<figure class="gallery-image"><a class="gallery-photo" href="${source}" aria-label="${escapeHtml(`View full image: ${label}`)}" target="_blank" rel="noopener noreferrer"><img src="${source}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"></a>${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`;
   }).join('');
-  if (!figures && !heading && !preview) return '';
-  const body = figures ? `<div class="gallery-images gallery-images-${layout}">${figures}</div>` : preview ? '<p class="gallery-empty">Add photos or drawings to this gallery.</p>' : '';
+  const placement = fullWidth ? ' style="grid-column:1/-1;min-width:0"' : '';
+  return figures ? `<div class="gallery-images gallery-images-${layout}"${placement}>${figures}</div>` : '';
+}
+
+export function renderGallery(raw, {classes, titleStyle, heading, preview = false}) {
+  const images = renderGalleryImages(raw);
+  if (!images && !heading && !preview) return '';
+  const body = images || (preview ? '<p class="gallery-empty">Add photos or drawings to this gallery.</p>' : '');
   return `<article class="${classes}"${titleStyle ? ` style="${titleStyle}"` : ''}>${heading ? `<div class="block-content">${heading}</div>` : ''}${body}</article>`;
 }
 
