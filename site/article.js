@@ -76,10 +76,11 @@ function inlineMarkdown(value, depth = 0, allowLinks = true) {
 }
 
 const headingPattern = /^ {0,3}(#{1,6})[\t ]+(.*)$/;
+const numberedHeadingPattern = /^ {0,3}\*\*(\d{1,2}[.)])[\t ]*([^\s*][^*]*?)\*\*[\t ]*$/;
 const listPattern = /^ {0,3}([-+*]|\d{1,9}[.)])[\t ]+(.*)$/;
 const quotePattern = /^ {0,3}>[\t ]?(.*)$/;
 function startsBlock(line) {
-  return !line.trim() || headingPattern.test(line) || listPattern.test(line) || quotePattern.test(line);
+  return !line.trim() || headingPattern.test(line) || numberedHeadingPattern.test(line) || listPattern.test(line) || quotePattern.test(line);
 }
 
 // This intentionally small Markdown subset never passes source HTML to the page.
@@ -94,6 +95,11 @@ export function renderMarkdown(value = '', depth = 0) {
       // Article titles are h2; Markdown headings follow that document hierarchy.
       const level = Math.min(6, heading[1].length + 2);
       output.push(`<h${level}>${inlineMarkdown(heading[2].replace(/[\t ]+#+[\t ]*$/, ''))}</h${level}>`);
+      index++; continue;
+    }
+    const numberedHeading = lines[index].match(numberedHeadingPattern);
+    if (numberedHeading) {
+      output.push(`<h3>${inlineMarkdown(numberedHeading[1]+' '+numberedHeading[2].trim())}</h3>`);
       index++; continue;
     }
     if (quotePattern.test(lines[index])) {
@@ -131,18 +137,20 @@ export function renderArticle(raw, {classes = 'content-block block-article', tit
   const defaultLanguage = english || !chinese ? 'en' : 'zh';
   const languages = english && chinese ? ['en','zh'] : [defaultLanguage];
   const switcher = languages.length > 1 ? '<div class="article-language-switch" role="group" aria-label="Article language"><button type="button" data-article-language="en" lang="en" aria-pressed="true">English</button><button type="button" data-article-language="zh" lang="zh-Hans" aria-pressed="false">中文</button></div>' : '';
-  const titles = languages.map(language => {
-    const ownTitle = String((language === 'zh' ? raw.titleZh : raw.title) || '').trim();
-    const alternateTitle = String((language === 'zh' ? raw.title : raw.titleZh) || '').trim();
-    const title = ownTitle || alternateTitle || (language === 'zh' ? '未命名文章' : 'Untitled article');
-    const titleLanguage = !ownTitle && alternateTitle ? (language === 'zh' ? 'en' : 'zh-Hans') : language === 'zh' ? 'zh-Hans' : 'en';
-    return `<span data-article-summary="${language}" lang="${titleLanguage}"${language !== defaultLanguage ? ' hidden' : ''}>${escapeHtml(title).split(lineBreak).join('<br>')}</span>`;
+  const titleValues = {en:String(raw.title || '').trim(),zh:String(raw.titleZh || '').trim()};
+  const titleLanguages = ['en','zh'].filter(language => titleValues[language]);
+  if (!titleLanguages.length) {
+    titleLanguages.push(defaultLanguage);
+    titleValues[defaultLanguage] = defaultLanguage === 'zh' ? '未命名文章' : 'Untitled article';
+  }
+  const titles = titleLanguages.map((language,index) => {
+    return `<span class="article-title-${index ? 'secondary' : 'primary'}" data-article-summary="${language}" lang="${language === 'zh' ? 'zh-Hans' : 'en'}">${escapeHtml(titleValues[language]).split(lineBreak).join('<br>')}</span>`;
   }).join('');
   const versions = languages.map(language => {
     const body = language === 'zh' ? raw.bodyZh : raw.body;
     return `<section class="article-version" data-article-version="${language}" lang="${language === 'zh' ? 'zh-Hans' : 'en'}" aria-label="${language === 'zh' ? '中文文章' : 'English article'}"${language !== defaultLanguage ? ' hidden' : ''}><div class="article-body">${renderMarkdown(body || '')}</div></section>`;
   }).join('');
-  return `<article class="${escapeHtml(classes)}" data-article-key="${escapeHtml(key || raw.id || '')}" data-article-default="${defaultLanguage}"${titleStyle ? ` style="${escapeHtml(titleStyle)}"` : ''}><div class="block-content">${heading}<details class="article-reader" data-article-reader><summary class="article-summary"><h2 class="article-title">${titles}</h2><span class="article-disclosure" aria-hidden="true"></span></summary><div class="article-reading">${switcher}${versions}</div></details></div></article>`;
+  return `<article class="${escapeHtml(classes)}" data-article-key="${escapeHtml(key || raw.id || '')}" data-article-default="${defaultLanguage}"${titleStyle ? ` style="${escapeHtml(titleStyle)}"` : ''}><div class="block-content">${heading}${switcher}<details class="article-reader" data-article-reader><summary class="article-summary"><h2 class="article-title">${titles}</h2><span class="article-disclosure" aria-hidden="true"></span></summary><div class="article-reading">${versions}</div></details></div></article>`;
 }
 
 const installations = new WeakMap();
@@ -152,7 +160,6 @@ export function installArticleLanguages(root = globalThis.document) {
   function setLanguage(article, language) {
     if (![...article.querySelectorAll('[data-article-version]')].some(panel => panel.dataset.articleVersion === language)) return;
     for (const panel of article.querySelectorAll('[data-article-version]')) panel.hidden = panel.dataset.articleVersion !== language;
-    for (const title of article.querySelectorAll('[data-article-summary]')) title.hidden = title.dataset.articleSummary !== language;
     for (const button of article.querySelectorAll('[data-article-language]')) button.setAttribute('aria-pressed', String(button.dataset.articleLanguage === language));
   }
   if (!memory) {
