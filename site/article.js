@@ -131,35 +131,64 @@ export function renderArticle(raw, {classes = 'content-block block-article', tit
   const defaultLanguage = english || !chinese ? 'en' : 'zh';
   const languages = english && chinese ? ['en','zh'] : [defaultLanguage];
   const switcher = languages.length > 1 ? '<div class="article-language-switch" role="group" aria-label="Article language"><button type="button" data-article-language="en" lang="en" aria-pressed="true">English</button><button type="button" data-article-language="zh" lang="zh-Hans" aria-pressed="false">中文</button></div>' : '';
-  const versions = languages.map(language => {
-    const title = language === 'zh' ? raw.titleZh : raw.title;
-    const body = language === 'zh' ? raw.bodyZh : raw.body;
-    return `<section class="article-version" data-article-version="${language}" lang="${language === 'zh' ? 'zh-Hans' : 'en'}" aria-label="${language === 'zh' ? '中文文章' : 'English article'}"${language !== defaultLanguage ? ' hidden' : ''}>${title ? `<h2 class="article-title">${escapeHtml(title).split(lineBreak).join('<br>')}</h2>` : ''}<div class="article-body">${renderMarkdown(body || '')}</div></section>`;
+  const titles = languages.map(language => {
+    const ownTitle = String((language === 'zh' ? raw.titleZh : raw.title) || '').trim();
+    const alternateTitle = String((language === 'zh' ? raw.title : raw.titleZh) || '').trim();
+    const title = ownTitle || alternateTitle || (language === 'zh' ? '未命名文章' : 'Untitled article');
+    const titleLanguage = !ownTitle && alternateTitle ? (language === 'zh' ? 'en' : 'zh-Hans') : language === 'zh' ? 'zh-Hans' : 'en';
+    return `<span data-article-summary="${language}" lang="${titleLanguage}"${language !== defaultLanguage ? ' hidden' : ''}>${escapeHtml(title).split(lineBreak).join('<br>')}</span>`;
   }).join('');
-  return `<article class="${escapeHtml(classes)}" data-article-key="${escapeHtml(key || raw.id || '')}" data-article-default="${defaultLanguage}"${titleStyle ? ` style="${escapeHtml(titleStyle)}"` : ''}><div class="block-content">${heading}${switcher}${versions}</div></article>`;
+  const versions = languages.map(language => {
+    const body = language === 'zh' ? raw.bodyZh : raw.body;
+    return `<section class="article-version" data-article-version="${language}" lang="${language === 'zh' ? 'zh-Hans' : 'en'}" aria-label="${language === 'zh' ? '中文文章' : 'English article'}"${language !== defaultLanguage ? ' hidden' : ''}><div class="article-body">${renderMarkdown(body || '')}</div></section>`;
+  }).join('');
+  return `<article class="${escapeHtml(classes)}" data-article-key="${escapeHtml(key || raw.id || '')}" data-article-default="${defaultLanguage}"${titleStyle ? ` style="${escapeHtml(titleStyle)}"` : ''}><div class="block-content">${heading}<details class="article-reader" data-article-reader><summary class="article-summary"><h2 class="article-title">${titles}</h2><span class="article-disclosure" aria-hidden="true"></span></summary><div class="article-reading">${switcher}${versions}</div></details></div></article>`;
 }
 
 const installations = new WeakMap();
 export function installArticleLanguages(root = globalThis.document) {
   if (!root?.querySelectorAll || !root?.addEventListener) return;
-  let selection = installations.get(root);
+  let memory = installations.get(root);
   function setLanguage(article, language) {
     if (![...article.querySelectorAll('[data-article-version]')].some(panel => panel.dataset.articleVersion === language)) return;
     for (const panel of article.querySelectorAll('[data-article-version]')) panel.hidden = panel.dataset.articleVersion !== language;
+    for (const title of article.querySelectorAll('[data-article-summary]')) title.hidden = title.dataset.articleSummary !== language;
     for (const button of article.querySelectorAll('[data-article-language]')) button.setAttribute('aria-pressed', String(button.dataset.articleLanguage === language));
   }
-  if (!selection) {
-    selection = new Map();
-    installations.set(root, selection);
+  if (!memory) {
+    memory = {languages:new Map(),expanded:new Map()};
+    installations.set(root, memory);
     root.addEventListener('click', event => {
+      if (event.defaultPrevented) return;
       const button = event.target.closest?.('button[data-article-language]');
       const article = button?.closest('[data-article-key]');
-      if (!article || !root.contains(article)) return;
-      selection.set(article.dataset.articleKey, button.dataset.articleLanguage);
-      setLanguage(article, button.dataset.articleLanguage);
+      if (article && root.contains(article)) {
+        memory.languages.set(article.dataset.articleKey, button.dataset.articleLanguage);
+        setLanguage(article, button.dataset.articleLanguage);
+        return;
+      }
+      const summary = event.target.closest?.('summary.article-summary');
+      const reader = summary?.closest('[data-article-reader]');
+      const container = reader?.closest('[data-article-key]');
+      if (container && root.contains(container)) {
+        // Remember the native click before a rapid preview update can replace it.
+        memory.expanded.set(container.dataset.articleKey, !reader.open);
+      }
     });
+    root.addEventListener('toggle', event => {
+      const reader = event.target;
+      if (!reader.matches?.('[data-article-reader]')) return;
+      const article = reader.closest('[data-article-key]');
+      if (article && root.contains(article)) memory.expanded.set(article.dataset.articleKey, reader.open);
+    }, true);
   }
-  for (const article of root.querySelectorAll('[data-article-key]')) setLanguage(article, selection.get(article.dataset.articleKey) || article.dataset.articleDefault);
+  for (const article of root.querySelectorAll('[data-article-key]')) {
+    setLanguage(article, memory.languages.get(article.dataset.articleKey) || article.dataset.articleDefault);
+    const reader = article.querySelector('[data-article-reader]');
+    if (reader && memory.expanded.has(article.dataset.articleKey)) {
+      reader.open = memory.expanded.get(article.dataset.articleKey);
+    }
+  }
 }
 
 if (typeof document !== 'undefined') installArticleLanguages();
