@@ -81,7 +81,12 @@ html[data-theme="dark"] .clear-orbit { background:rgba(18,42,55,.65);box-shadow:
 html[data-theme="dark"] .content-link { background:rgba(219,243,252,.08);border-color:rgba(189,222,238,.11);color:#a9d9ec; } html[data-theme="dark"] .content-link:hover { background:rgba(219,243,252,.13); } html[data-theme="dark"] .document-link span { background:#1c3c4b; }
 html[data-theme="dark"] .fresh-site.has-page-background::before { background-image:linear-gradient(rgba(11,19,24,.62),rgba(11,19,24,.76)),var(--page-background-image); }
 @media (max-width:920px) { .size-third { grid-column:span 6; } }
-@media (max-width:720px) { .site-nav { align-items:flex-start;flex-direction:column;gap:10px; }.nav-links { overflow-x:auto;padding-bottom:2px;width:100%; }.nav-links a { white-space:nowrap; }.page-canvas { padding-top:14px; }.page-title-block,.content-block { border-radius:28px; }.size-full,.size-half,.size-third { grid-column:1/-1; }.block-hero { grid-template-columns:1fr;min-height:650px; }.block-hero h2 { white-space:normal; }.clear-orbit,.block-hero .clear-orbit.hero-photo { margin:0 auto;max-width:280px;transform:none;width:72%; }.site-footer { align-items:flex-start;flex-direction:column;gap:8px; } }
+@media (max-width:840px) {
+  .block-hero { grid-template-columns:1fr; }
+  .block-hero h2 { white-space:normal; }
+  .block-hero .clear-orbit,.block-hero .clear-orbit.hero-photo { justify-self:center; max-width:280px; width:72%; }
+}
+@media (max-width:720px) { .site-nav { align-items:flex-start;flex-direction:column;gap:10px; }.nav-links { overflow-x:auto;padding-bottom:2px;width:100%; }.nav-links a { white-space:nowrap; }.page-canvas { padding-top:14px; }.page-title-block,.content-block { border-radius:28px; }.size-full,.size-half,.size-third { grid-column:1/-1; }.block-hero { min-height:650px; }.site-footer { align-items:flex-start;flex-direction:column;gap:8px; } }
 @media (max-width:480px) { .page-title-block { min-height:300px; }.content-block { min-height:360px; }.structured-list-item { gap:7px;grid-template-columns:1fr; } }
 
 .block-gallery { display:grid; gap:clamp(18px,3vw,34px); min-height:0; padding:clamp(20px,4vw,48px); }
